@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Биологийн Гүйцэтгэлийн Үнэлгээ - 6-р анги</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateX(5px);
+        }
+        /* Fade in animation */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Container -->
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden relative">
+        
+        <!-- Header -->
+        <div class="bg-green-600 text-white p-6 text-center">
+            <h1 class="text-2xl font-bold">ГҮЙЦЭТГЭЛИЙН ҮНЭЛГЭЭ</h1>
+            <p class="text-green-100 mt-2">Биологи 6-р анги (А хувилбар)</p>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="p-8 text-center fade-in">
+            <div class="text-6xl text-green-500 mb-4">
+                <i class="fa-solid fa-leaf"></i>
+            </div>
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">Сорилд тавтай морилно уу!</h2>
+            <p class="text-gray-600 mb-8">Нийт 15 асуулттай бөгөөд хариулт бүрийн дараа дэлгэрэнгүй тайлбар гарах болно.</p>
+            <button onclick="startQuiz()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300">
+                Эхлэх <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden fade-in">
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 h-2">
+                <div id="progress-bar" class="bg-green-500 h-2 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="p-6 md:p-8">
+                <div class="flex justify-between text-sm text-gray-500 font-semibold mb-4">
+                    <span>Асуулт <span id="current-q-num">1</span>/15</span>
+                    <span>Оноо: <span id="current-score">0</span></span>
+                </div>
+
+                <!-- Question Text -->
+                <h3 id="question-text" class="text-lg md:text-xl font-bold text-gray-800 mb-6 leading-relaxed">
+                    Асуулт энд гарч ирнэ.
+                </h3>
+
+                <!-- Options List -->
+                <div id="options-container" class="space-y-3">
+                    <!-- Options will be generated here by JS -->
+                </div>
+
+                <!-- Explanation Box -->
+                <div id="explanation-box" class="hidden mt-6 p-4 rounded-lg border-l-4">
+                    <div class="flex items-start">
+                        <div id="explanation-icon" class="text-xl mr-3 mt-1"></div>
+                        <div>
+                            <h4 id="explanation-title" class="font-bold mb-1">Тайлбар</h4>
+                            <p id="explanation-text" class="text-gray-700 text-sm md:text-base leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Next Button -->
+                <div class="mt-8 flex justify-end">
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded shadow transition duration-300">
+                        Дараагийн асуулт <i class="fa-solid fa-chevron-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden p-8 text-center fade-in">
+            <div id="result-icon" class="text-6xl mb-4"></div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Сорил дууслаа!</h2>
+            <p class="text-lg text-gray-600 mb-6">Таны авсан оноо:</p>
+            <div class="text-5xl font-black text-blue-600 mb-2">
+                <span id="final-score">0</span> / 15
+            </div>
+            <p id="result-message" class="text-gray-700 font-medium mb-8"></p>
+            <button onclick="restartQuiz()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300">
+                <i class="fa-solid fa-rotate-right mr-2"></i> Дахин эхлэх
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const quizData = [
+            {
+                question: "1. Таван салаа (Plantago arenaria) нь голын эрэг, зүлэгтэй газар элбэг ургадаг. Таван салаа нь гадаад орчноос цочролыг хүлээн авч хариу үйлдэл үзүүлэхдээ гаргадаг хөдөлгөөнийг сонгоно уу.",
+                options: ["A. Нар даган эргэх", "B. Хүрсэн газрын эсрэг зүгт атирах", "C. Урсгал дагуу сэлэх", "D. Салхины дагуу нисэх"],
+                correct: 0, // Index 0 is A
+                explanation: "Ургамлын навч болон иш нь гэрэл рүү тэмүүлж ургах хөдөлгөөн хийдэг. Үүнийг биологид 'Фототропизм' буюу гэрэлд чиглэсэн хөдөлгөөн гэж нэрлэдэг."
+            },
+            {
+                question: "2. Таван салаа ургамлын онцлогийг зөв тодорхойлсон мөрийг сонгоно уу. (Зураг өгөгдөөгүй тул ерөнхий шинжээр сонгоно уу)",
+                options: ["A. Эмийн ургамал, цэр ховхлох үйлчилгээтэй", "B. Зөвхөн говийн бүсэд ургадаг", "C. Модлог иштэй ургамал", "D. Хортой ургамал"],
+                correct: 0,
+                explanation: "Эх бичилбэрт дурдсанаар таван салааны навчаар бэлдсэн хандыг цэр ховхлох зорилгоор өргөн хэрэглэдэг тул эмийн ургамалд багтдаг."
+            },
+            {
+                question: "3. “Бүтэц, гарал үүсэл, гүйцэтгэх үүргээрээ ижил эсүүд болон эс хоорондын бодисыг эд гэнэ” гэсэн тодорхойлолт амьд биеийн аль бүтцийн түвшинд хамаарах вэ?",
+                options: ["A. Уургийн молекул", "B. Булчингийн эд", "C. Булчингийн эс", "D. Эрхтэн тогтолцоо"],
+                correct: 1,
+                explanation: "Эсүүд нэгдэн 'Эд'-ийг үүсгэдэг. Булчингийн эд нь ижил төрлийн булчингийн эсүүдээс бүрдэнэ."
+            },
+            {
+                question: "4. Амьд биеийн зохион байгуулалтын түвшинг схемээр зөв илэрхийлсэн хувилбарыг сонгоно уу.",
+                options: [
+                    "A. Уургийн молекул → Мэдрэлийн эс → Мэдрэлийн эд → Нугас → Мэдрэлийн эрхтэн тогтолцоо → Хүний бие",
+                    "B. Уургийн молекул → Цусны эс → Холбогч эд → Зүрх → Цусны эргэлтийн тогтолцоо → Хүний бие",
+                    "C. Уургийн молекул → Уушгины эс → Хучуур эд → Уушги → Амьсгалын эрхтний тогтолцоо → Хүний бие",
+                    "D. Уургийн молекул → Булчингийн эс → Булчингийн эд → Ходоод → Хоол боловсруулах эрхтний тогтолцоо → Хүний бие"
+                ],
+                correct: 0,
+                explanation: "Амьд биеийн зөв дараалал: Молекул -> Эс -> Эд -> Эрхтэн -> Эрхтэн тогтолцоо -> Бие махбод. 'А' хувилбар нь Мэдрэлийн тогтолцооны бүтцийн түвшинг хамгийн зөв, алдаагүй тодорхойлсон байна."
+            },
+            {
+                question: "5. Хүний биеийн бүтцийн түвшингийн талаарх аль дүгнэлтүүд зөв бэ?\n1. Бүдүүвч зургаар амьд биеийн бүтцийн түвшинг илэрхийлсэн.\n2. Ходоод нь хоол боловсруулах эрхтэн биш юм.\n3. Хүний биеийн үндсэн нэгж нь эд юм.\n4. Бүдүүвч зургаар хүний бие хэрхэн бүтдэг талаар харуулсан.",
+                options: ["A. 1 ба 2", "B. 3 ба 4", "C. 2 ба 4", "D. 1 ба 4"],
+                correct: 3,
+                explanation: "Амьд биеийн үндсэн нэгж бол 'Эс' юм. Харин ходоод бол хоол боловсруулах эрхтэн мөн. Тиймээс 1 болон 4-р дүгнэлтүүд үнэн байна."
+            },
+            {
+                question: "6. Ургамлын эсийн зурагт дутуу зурагдсан эрхтэнцрийг оновчтой тодорхойлсон хэсгийг сонгоно уу. (Амьтны эсээс ялгагдах гол онцлогуудын нэг)",
+                options: [
+                    "A. Эсийн эзэлхүүний ихэнхийг эзлэн орших вакуоль зурагдаагүй.",
+                    "B. Эсийн төвд удамшлын мэдээлэл хадгалах үүрэгтэй бөөм зурагдаагүй.",
+                    "C. Нимгэн тунгалаг бүрхүүл бүхий эсийн мембран зурагдаагүй.",
+                    "D. Эсийн дотоод орчин болох цитоплазм зурагдаагүй."
+                ],
+                correct: 0,
+                explanation: "Ургамлын эсийн хамгийн тод ялгагдах онцлог нь эсийн шүүсээр дүүрсэн маш том төвийн вакуоль болон эсийн хана юм."
+            },
+            {
+                question: "7. Сурагч 'А бүлэг'-ийн бичил биетэнг чихэрлэг уусмалд өсгөвөрлөж туршилт хийв. Энэхүү 'А бүлэг'-ийн бичил биетэнг зөв тодорхойлсон хэсгийг сонгоно уу.",
+                options: ["A. Хөрөнгө мөөг (Дрожж)", "B. Хөгц мөөг", "C. Бактери", "D. Вирус"],
+                correct: 0,
+                explanation: "Чихэрлэг орчинд маш хурдан өсөж үрждэг, талх нарийн боов хийхэд ашигладаг бичил биетэн бол Хөрөнгө мөөг буюу Дрожж юм."
+            },
+            {
+                question: "8. Хөрөнгө мөөгний (А бүлгийн бичил биетэн) үржлийн хэлбэрийг сонгоно уу.",
+                options: ["A. Нахиалах", "B. Хоёр хуваагдах", "C. Спор үүсгэх", "D. Үр тогтох"],
+                correct: 0,
+                explanation: "Хөрөнгө мөөг нь эх эсийн гадаргуу дээр товгор үүсэж, түүнээс шинэ эс тасран гарах буюу 'Нахиалах' замаар үрждэг."
+            },
+            {
+                question: "9. Хөрөнгө мөөгийг чихэрлэг уусмалд хийж өсгөвөрлөсөн шалтгааныг оновчтой тайлбарласан хэсгийг сонгоно уу.",
+                options: [
+                    "A. Энэ бичил биетэн нь чихрээр хооллодог.",
+                    "B. Чихэрлэг уусмалд амьдрах чадвартай.",
+                    "C. Чихэрлэг уусмалд үржил нь хязгаарлагддаг.",
+                    "D. Үйл ажиллагаагаараа чихрийг ялгаруулдаг."
+                ],
+                correct: 0,
+                explanation: "Хөрөнгө мөөг нь нүүрс-ус буюу чихрийг задалж тэжээлээ болгон хооллодог (исгэлтийн процесс)."
+            },
+            {
+                question: "10. Чийгийн улаан хорхой нь ургамлын үлдэгдлийг идэж, ялгадсаа хөрсөнд гаргаснаар хөрсийг шим тэжээлээр баяжуулдаг. Чийгийн улаан хорхой байгальд ямар үүрэгтэй вэ?",
+                options: [
+                    "A. Үйлдвэрлэгч",
+                    "B. Задлагч",
+                    "C. Хэрэглэгч",
+                    "D. Ангууч"
+                ],
+                correct: 1,
+                explanation: "Амьтан, ургамлын үхмэл сэг зэм, үлдэгдлийг задалж хөрсийг ялзмаг, шим тэжээлээр баяжуулдаг амьд биесийг 'Задлагч' гэж нэрлэдэг."
+            },
+            {
+                question: "11. 'Эко' клубын туршилтаар: А саванд (чигийн улаан хорхойтой) хог багасаж бор шороо үүссэн бол В саванд (хорхойгүй) хог хэвээрээ үлджээ. Энэ туршилтаас ямар дүгнэлт хийж болох вэ?",
+                options: [
+                    "A. Чийгийн улаан хорхой нь хогийг идэж бохирдуулдаг.",
+                    "B. Чийгийн улаан хорхой нь хаягдал хуримтлуулж, ялгадас ихээр гаргадаг.",
+                    "C. Чийгийн улаан хорхой нь хүнсний хаягдлыг задалж, хөрсөнд шим тэжээлтэй бодис үүсгэдэг.",
+                    "D. Чийгийн улаан хорхой нь бусад шавжийг идэж, савыг цэвэрлэдэг."
+                ],
+                correct: 2,
+                explanation: "Туршилтын үр дүнгээс харахад чийгийн улаан хорхой нь органик хаягдлыг (жимсний хальс, навч) задалж, үржил шимт бордоо (биоялзмаг) болгон хувиргадаг нь батлагдаж байна."
+            },
+            {
+                question: "12. Талх барихад хөрөнгө мөөг ашигладаг нь түүний амьд биеийн ямар шинжид үндэслэдэг болохыг сонгоно уу.",
+                options: [
+                    "A. Ялгаруулах ба үржих",
+                    "B. Амьсгалах ба хооллох",
+                    "C. Хооллох ба ялгаруулах",
+                    "D. Үржих ба хөдлөх"
+                ],
+                correct: 2,
+                explanation: "Хөрөнгө мөөг нь гурил дахь сахарыг идэж (хооллох), үүний үр дүнд нүүрсхүчлийн хий болон спирт ялгаруулдаг (ялгаруулах). Энэхүү ялгарсан хий нь талхыг хөөлгөн зөөлөн болгодог."
+            },
+            {
+                question: "13. Тараг бүрэх туршилтын үед 'сүүг 80°C болтол халаагаад шууд хөрөнгө хийвэл' үр дүн хэрхэн өөрчлөгдөх вэ?",
+                options: [
+                    "A. Хэт өндөр температурт сүүнд агуулагдах бичил биетэн үхэх тул тараг бүрэлдэхгүй.",
+                    "B. Температур ихсэхэд бичил биетний үйл ажиллагаа идэвхжиж тараг хурдан бүрэлдэнэ.",
+                    "C. Тараг бүрэлдэх үйл явцад ямар нэгэн өөрчлөлт гарахгүй.",
+                    "D. Тараг бүрэлдэх үйл явц түр зогсоод хөрсний дараа эхэлнэ."
+                ],
+                correct: 0,
+                explanation: "Тараг бүрэгч сүүн хүчлийн бактериуд амьдрах, үржих хамгийн тохиромжтой дулаан нь 35-45°C байдаг. 80°C хэмийн халуунд амьд бактериуд бүгд үхэх тул тараг бүрэлдэхгүй."
+            },
+            {
+                question: "14. Шилжилтийн насны охид, хөвгүүдэд гарах өөрчлөлтөд ХАМААРАХГҮЙ хэсгийг сонгоно уу.\n1. Бие бялдрын өсөлт явагдана.\n2. Бодисын солилцоо удааширна.\n3. Биеийн жин буурна.\n4. Дуу хоолойн өнгө өөрчлөгдөнө.",
+                options: ["A. 1 ба 2", "B. 2 ба 3", "C. 1 ба 4", "D. 2 ба 4"],
+                correct: 1,
+                explanation: "Шилжилтийн насанд хүний бие эрчимтэй өсөж томордог тул бодисын солилцоо хурдасч, биеийн жин болон өндөр нэмэгддэг. Тиймээс 2 болон 3 дахь дүгнэлтүүд буруу байна."
+            },
+            {
+                question: "15. Ургамлын үр хамгийн хурдан бөгөөд амжилттай соёолох нөхцөлийг сонгоно уу.",
+                options: [
+                    "A. Гэрийн хөргөгчин дотор",
+                    "B. Чийглэг хөрстэй, цонхны тавцан дээр (дулаан орчинд)",
+                    "C. Хуурай шүүгээнд",
+                    "D. Усанд бүрэн живүүлсэн саванд"
+                ],
+                correct: 1,
+                explanation: "Үр соёолоход зайлшгүй шаардлагатай 3 нөхцөл бол: Ус чийг, тохиромжтой дулаан, болон хүчилтөрөгч юм. Усанд живүүлбэл амьсгалж чадахгүй (хүчилтөрөгчгүй) тул ялзардаг."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const explanationBox = document.getElementById('explanation-box');
+        const explanationText = document.getElementById('explanation-text');
+        const explanationIcon = document.getElementById('explanation-icon');
+        const explanationTitle = document.getElementById('explanation-title');
+        const progressBar = document.getElementById('progress-bar');
+        const currentQNum = document.getElementById('current-q-num');
+        const currentScore = document.getElementById('current-score');
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            currentQuestion = 0;
+            score = 0;
+            updateScoreDisplay();
+            loadQuestion();
+        }
+
+        function updateScoreDisplay() {
+            currentScore.innerText = score;
+        }
+
+        function loadQuestion() {
+            hasAnswered = false;
+            explanationBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            
+            const q = quizData[currentQuestion];
+            questionText.innerText = q.question;
+            currentQNum.innerText = currentQuestion + 1;
+            
+            // Update progress bar
+            const progress = ((currentQuestion) / quizData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-4 border border-gray-300 rounded-lg hover:bg-green-50 hover:border-green-400 font-medium text-gray-700 bg-white';
+                btn.innerHTML = `<span class="inline-block w-6 h-6 border-2 border-gray-300 rounded-full mr-3 align-middle text-center leading-5 indicator"></span> ${option}`;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, selectedBtn) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+
+            const q = quizData[currentQuestion];
+            const isCorrect = selectedIndex === q.correct;
+            
+            // Disable all buttons
+            const buttons = optionsContainer.children;
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].disabled = true;
+                buttons[i].classList.remove('hover:bg-green-50', 'hover:border-green-400');
+                
+                const indicator = buttons[i].querySelector('.indicator');
+                
+                if (i === q.correct) {
+                    // Highlight correct answer
+                    buttons[i].classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                    indicator.classList.replace('border-gray-300', 'border-green-500');
+                    indicator.classList.add('bg-green-500', 'text-white');
+                    indicator.innerHTML = '<i class="fa-solid fa-check text-xs"></i>';
+                } else if (i === selectedIndex && !isCorrect) {
+                    // Highlight selected wrong answer
+                    buttons[i].classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                    indicator.classList.replace('border-gray-300', 'border-red-500');
+                    indicator.classList.add('bg-red-500', 'text-white');
+                    indicator.innerHTML = '<i class="fa-solid fa-xmark text-xs"></i>';
+                } else {
+                    buttons[i].classList.add('opacity-50');
+                }
+            }
+
+            if (isCorrect) {
+                score++;
+                updateScoreDisplay();
+                
+                // Set explanation box to green
+                explanationBox.className = 'mt-6 p-4 rounded-lg border-l-4 bg-green-50 border-green-500 fade-in';
+                explanationIcon.innerHTML = '<i class="fa-solid fa-circle-check text-green-500"></i>';
+                explanationTitle.className = 'font-bold mb-1 text-green-800';
+                explanationTitle.innerText = 'Зөв хариулт!';
+            } else {
+                // Set explanation box to red
+                explanationBox.className = 'mt-6 p-4 rounded-lg border-l-4 bg-red-50 border-red-500 fade-in';
+                explanationIcon.innerHTML = '<i class="fa-solid fa-circle-xmark text-red-500"></i>';
+                explanationTitle.className = 'font-bold mb-1 text-red-800';
+                explanationTitle.innerText = 'Буруу хариулт!';
+            }
+
+            explanationText.innerText = q.explanation;
+            explanationBox.classList.remove('hidden');
+            
+            // Show next button
+            if (currentQuestion === quizData.length - 1) {
+                nextBtn.innerHTML = 'Үр дүн харах <i class="fa-solid fa-flag-checkered ml-2"></i>';
+                nextBtn.classList.replace('bg-blue-600', 'bg-purple-600');
+                nextBtn.classList.replace('hover:bg-blue-700', 'hover:bg-purple-700');
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            
+            const percentage = (score / quizData.length) * 100;
+            const messageEl = document.getElementById('result-message');
+            const iconEl = document.getElementById('result-icon');
+            
+            if (percentage >= 90) {
+                messageEl.innerText = "Гайхалтай! Та биологийн хичээлдээ маш сайн байна.";
+                iconEl.innerHTML = '<i class="fa-solid fa-trophy text-yellow-500"></i>';
+            } else if (percentage >= 70) {
+                messageEl.innerText = "Сайн байна! Гэхдээ зарим зүйлсээ дахин нэг сэргээж хараарай.";
+                iconEl.innerHTML = '<i class="fa-solid fa-medal text-blue-500"></i>';
+            } else if (percentage >= 50) {
+                messageEl.innerText = "Дунд зэрэг. Та илүү их хичээх хэрэгтэй шүү.";
+                iconEl.innerHTML = '<i class="fa-solid fa-thumbs-up text-orange-500"></i>';
+            } else {
+                messageEl.innerText = "Хангалтгүй. Хичээлээ дахин сайн уншиж, давтаарай.";
+                iconEl.innerHTML = '<i class="fa-solid fa-book-open text-red-500"></i>';
+            }
+        }
+
+        function restartQuiz() {
+            resultScreen.classList.add('hidden');
+            // Reset next button styling
+            nextBtn.innerHTML = 'Дараагийн асуулт <i class="fa-solid fa-chevron-right ml-2"></i>';
+            nextBtn.classList.replace('bg-purple-600', 'bg-blue-600');
+            nextBtn.classList.replace('hover:bg-purple-700', 'hover:bg-blue-700');
+            
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
